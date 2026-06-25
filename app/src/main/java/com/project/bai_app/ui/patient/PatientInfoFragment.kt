@@ -1,60 +1,90 @@
 package com.project.bai_app.ui.patient
 
+import android.content.Context
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.fragment.app.viewModels
 import com.project.bai_app.R
+import com.project.bai_app.databinding.FragmentPatientInfoBinding
+import com.project.bai_app.di.model.session.Patient
+import com.project.bai_app.di.model.session.SessionRequest
+import com.project.bai_app.ui.form.AssessmentContainerFragment
+import com.project.bai_app.ui.form.AssessmentViewModel
+import com.project.bai_app.ui.form.AssessmentViewModelFactory
+import com.project.bai_app.ui.gad7.Gad7Fragment
 
-// TODO: Rename parameter arguments, choose names that match
-// the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
-private const val ARG_PARAM1 = "param1"
-private const val ARG_PARAM2 = "param2"
-
-/**
- * A simple [Fragment] subclass.
- * Use the [PatientInfoFragment.newInstance] factory method to
- * create an instance of this fragment.
- */
 class PatientInfoFragment : Fragment() {
-    // TODO: Rename and change types of parameters
-    private var param1: String? = null
-    private var param2: String? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        arguments?.let {
-            param1 = it.getString(ARG_PARAM1)
-            param2 = it.getString(ARG_PARAM2)
-        }
+    private var _bind: FragmentPatientInfoBinding? = null
+    private val bind get() = _bind!!
+
+    private val sharedViewModel: AssessmentViewModel by viewModels {
+        AssessmentViewModelFactory.getInstance(requireContext())
     }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        // Inflate the layout for this fragment
-        return inflater.inflate(R.layout.fragment_patient_info, container, false)
+    ): View {
+        _bind = FragmentPatientInfoBinding.inflate(inflater, container, false)
+        return bind.root
     }
 
-    companion object {
-        /**
-         * Use this factory method to create a new instance of
-         * this fragment using the provided parameters.
-         *
-         * @param param1 Parameter 1.
-         * @param param2 Parameter 2.
-         * @return A new instance of fragment PatientInfoFragment.
-         */
-        // TODO: Rename and change types and number of parameters
-        @JvmStatic
-        fun newInstance(param1: String, param2: String) =
-            PatientInfoFragment().apply {
-                arguments = Bundle().apply {
-                    putString(ARG_PARAM1, param1)
-                    putString(ARG_PARAM2, param2)
-                }
-            }
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        setupObservers()
+        processInputsAndStartSession()
     }
+
+    private fun processInputsAndStartSession() {
+        val name = bind.inputFullName.text.toString().trim()
+        val gender = bind.radioGender.toString().trim()
+        val birthDate = bind.inputAge.text.toString().trim()
+        val contact = bind.inputContact.text.toString().trim()
+
+        val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
+        val currentAdminId = sharedPref.getInt("userId", 0)
+
+        if (name.isEmpty() || currentAdminId == 0) {
+            Toast.makeText(requireContext(), "Nama Pasien tidak boleh kosong / Session Admin Expired",
+                Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val patient = Patient(
+            name = name,
+            gender = gender,
+            birthDate = birthDate,
+            contact = contact
+        )
+        val sessionRequest = SessionRequest (
+            userId = currentAdminId,
+            patient = patient
+        )
+
+        sharedViewModel.patientInfo(sessionRequest)
+    }
+
+    private fun setupObservers() {
+        sharedViewModel.patientInfo.observe(viewLifecycleOwner) { result ->
+            result.onSuccess { sessionResponse ->
+                Toast.makeText(requireContext(), "Sesi Berhasil Dibuat. Id: ${sessionResponse.sessionId}", Toast.LENGTH_SHORT).show()
+                (parentFragment as? AssessmentContainerFragment)?.navigateToSubFragment(Gad7Fragment())
+            }.onFailure { exception ->
+                Toast.makeText(requireContext(), "Gagal membuat sesi: ${exception.localizedMessage}",
+                    Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _bind = null
+    }
+
 }

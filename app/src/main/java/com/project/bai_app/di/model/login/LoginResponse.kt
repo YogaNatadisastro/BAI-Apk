@@ -7,7 +7,7 @@ data class LoginResponse(
 	@field:SerializedName("access_token")
 	val accessToken: String? = null,
 
-	@field:SerializedName("user_info")
+	@field:SerializedName("user")
 	val user: User? = null,
 
 	@field:SerializedName("token_type")

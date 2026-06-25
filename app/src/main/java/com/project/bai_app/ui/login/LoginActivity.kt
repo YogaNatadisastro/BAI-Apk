@@ -61,12 +61,12 @@ class LoginActivity : AppCompatActivity() {
         viewModel.loginResult.observe(this) { result ->
             result.onSuccess { response ->
                 val userId = response.user?.id ?: 0
-                val roleId = response.user?.role?.id ?: 1
+                val roleId = response.user?.role?.id ?: 0
 
                 val sharedPref = getSharedPreferences("UserSession", Context.MODE_PRIVATE)
                 val editor = sharedPref.edit()
-                editor.putInt("User_id", userId)
-                editor.putInt("Role_id", roleId)
+                editor.putInt("userId", userId)
+                editor.putInt("roleId", roleId)
                 editor.apply()
 
                 Toast.makeText(this, "Login Successfully", Toast.LENGTH_SHORT).show()
@@ -87,7 +87,7 @@ class LoginActivity : AppCompatActivity() {
        val intent = when (roleId) {
            1 -> Intent(this, BaseAdminActivity::class.java)
            2 -> Intent(this, BaseUserActivity::class.java)
-           else -> Intent(this, BaseUserActivity::class.java)
+           else -> Intent(this, BaseAdminActivity::class.java)
        }
 
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
