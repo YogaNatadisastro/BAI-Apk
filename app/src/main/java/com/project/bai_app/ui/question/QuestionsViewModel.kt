@@ -24,8 +24,8 @@ class QuestionsViewModel(private val repo: MainRepository) : ViewModel() {
         _errorMessage.value = null
         viewModelScope.launch {
             try {
-                val response = repo.getQuestionAll()
-                _questionsList.value = response.questionsResponse ?: emptyList()
+                val response = repo.getQuestions()
+                _questionsList.value = response
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "An unknown error occurred"
             } finally {

@@ -1,6 +1,8 @@
 package com.project.bai_app.ui.adminPage
 
+import android.content.Intent
 import android.os.Bundle
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -8,7 +10,9 @@ import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import com.project.bai_app.R
 import com.project.bai_app.databinding.ActivityBaseAdminBinding
-
+import com.project.bai_app.di.api.ApiClient
+import com.project.bai_app.ui.login.LoginActivity
+import com.project.bai_app.utils.SessionManager
 
 class BaseAdminActivity : AppCompatActivity() {
 
@@ -62,9 +66,41 @@ class BaseAdminActivity : AppCompatActivity() {
                     }
                     true
                 }
+                R.id.info -> {
+                    if (currentDes != R.id.resultFragment) {
+                        navController.navigate(R.id.resultFragment, null, navOptBuilder)
+                    }
+                    true
+                }
+                R.id.profile -> {
+                    showProfileDialog()
+                    false
+                }
                 else -> false
             }
         }
+    }
+
+    private fun showProfileDialog() {
+        val sessionManager = SessionManager(this)
+        val username = sessionManager.getUsername() ?: "-"
+        val roleName = sessionManager.getRoleName() ?: "psychiatrist"
+        val userId = sessionManager.getUserId()
+
+        AlertDialog.Builder(this)
+            .setTitle("Profil Akun")
+            .setMessage("Username: $username\nUser ID: $userId\nRole: $roleName")
+            .setPositiveButton("Tutup", null)
+            .setNegativeButton("Logout") { _, _ ->
+                sessionManager.clearSession()
+                ApiClient.authToken = null
+                val intent = Intent(this, LoginActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                }
+                startActivity(intent)
+                finish()
+            }
+            .show()
     }
 
     override fun onSupportNavigateUp(): Boolean {

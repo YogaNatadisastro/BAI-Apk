@@ -13,10 +13,9 @@
         android:background="@color/white"
         tools:context=".ui.gad7.Gad7Activity">
 
-        <ScrollView
+        <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical"
             android:fillViewport="true"
             android:padding="16dp">
 
@@ -73,6 +72,7 @@
                             </LinearLayout>
 
                             <TextView
+                                android:id="@+id/session_badge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="@font/poppins_family"
@@ -162,7 +162,7 @@
                     android:nestedScrollingEnabled="false"/>
 
             </LinearLayout>
-        </ScrollView>
+        </androidx.core.widget.NestedScrollView>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 </FrameLayout>

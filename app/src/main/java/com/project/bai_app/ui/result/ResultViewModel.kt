@@ -5,13 +5,14 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.project.bai_app.di.model.repo.MainRepository
-import com.project.bai_app.di.model.result.ResultResponseItem
+import com.project.bai_app.di.model.result.SessionResultResponse
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
-class ResultViewModel (private val repo: MainRepository) : ViewModel() {
+class ResultViewModel(private val repo: MainRepository) : ViewModel() {
 
-    private val _resultBAIList = MutableLiveData<List<ResultResponseItem>>()
-    val resultBAIList: LiveData<List<ResultResponseItem>> get() = _resultBAIList
+    private val _userResults = MutableLiveData<List<SessionResultResponse>>()
+    val userResults: LiveData<List<SessionResultResponse>> get() = _userResults
 
     private val _isLoading = MutableLiveData<Boolean>()
     val isLoading: LiveData<Boolean> get() = _isLoading
@@ -19,13 +20,23 @@ class ResultViewModel (private val repo: MainRepository) : ViewModel() {
     private val _errorMessage = MutableLiveData<String?>()
     val errorMessage: LiveData<String?> get() = _errorMessage
 
-    fun getResultBai() {
+    fun loadUserResults(userId: Int) {
+        if (userId <= 0) {
+            _userResults.value = emptyList()
+            return
+        }
         _isLoading.value = true
         _errorMessage.value = null
         viewModelScope.launch {
             try {
-                val response = repo.getResultAll()
-                _resultBAIList.value = response.resultResponse ?: emptyList()
+                val response = repo.getUserResults(userId)
+                _userResults.value = response.results.orEmpty()
+            } catch (e: HttpException) {
+                if (e.code() == 404) {
+                    _userResults.value = emptyList()
+                } else {
+                    _errorMessage.value = e.message ?: "HTTP ${e.code()}"
+                }
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "An unknown error occurred"
             } finally {

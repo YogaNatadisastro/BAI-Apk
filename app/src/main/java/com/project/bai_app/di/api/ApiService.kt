@@ -1,15 +1,15 @@
 package com.project.bai_app.di.api
 
-import com.project.bai_app.di.model.form.FormRequest
-import com.project.bai_app.di.model.form.FormResponse
 import com.project.bai_app.di.model.gad7.GadRequest
 import com.project.bai_app.di.model.gad7.GadResponse
+import com.project.bai_app.di.model.general.PsychologistPatientCount
 import com.project.bai_app.di.model.hads.HadsRequest
 import com.project.bai_app.di.model.hads.HadsResponse
 import com.project.bai_app.di.model.login.LoginRequest
 import com.project.bai_app.di.model.login.LoginResponse
-import com.project.bai_app.di.model.questions.QuestionsResponse
-import com.project.bai_app.di.model.result.ResultResponse
+import com.project.bai_app.di.model.questions.QuestionsResponseItem
+import com.project.bai_app.di.model.result.SessionResultResponse
+import com.project.bai_app.di.model.result.UserSessionResultsResponse
 import com.project.bai_app.di.model.session.SessionRequest
 import com.project.bai_app.di.model.session.SessionResponse
 import com.project.bai_app.di.model.signup.SignupRequest
@@ -17,6 +17,7 @@ import com.project.bai_app.di.model.signup.SignupResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
@@ -31,21 +32,26 @@ interface ApiService {
     suspend fun startSession(@Body session: SessionRequest): SessionResponse
 
     @GET("bai/questions")
-    suspend fun getQuestionsAll(): QuestionsResponse
+    suspend fun getQuestions(
+        @Query("question_type_id") questionTypeId: Int? = null
+    ): List<QuestionsResponseItem>
 
-    @POST("forms/bai/submit")
-    suspend fun postSubmit(
-        @Query("form_info_id") formInfoId: Int,
-        @Body request: FormRequest
-    ) : FormResponse
-
-    @POST("forms/gad7/submit")
+    @POST("assessment/submit/gad7")
     suspend fun postGad7(@Body request: GadRequest): GadResponse
 
-    @POST("forms/hads/submit")
+    @POST("assessment/submit/hads")
     suspend fun postHads(@Body request: HadsRequest): HadsResponse
 
-    @GET("forms/bai/result/all")
-    suspend fun getResultAll(): ResultResponse
+    @GET("assessment/result/{session_id}")
+    suspend fun getSessionResult(
+        @Path("session_id") sessionId: Int
+    ): SessionResultResponse
 
+    @GET("assessment/result/user/{user_id}")
+    suspend fun getUserResults(
+        @Path("user_id") userId: Int
+    ): UserSessionResultsResponse
+
+    @GET("general/psychologists/patient-counts")
+    suspend fun getPsychologistPatientCounts(): List<PsychologistPatientCount>
 }

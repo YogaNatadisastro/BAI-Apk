@@ -96,12 +96,15 @@
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/layout_birth_date"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="@string/age"
+                            android:hint="Birth Date (YYYY-MM-DD)"
                             android:layout_marginBottom="16dp"
                             app:boxStrokeColor="#2563EB"
                             app:hintTextColor="#6B7280"
+                            app:endIconMode="custom"
+                            app:endIconDrawable="@android:drawable/ic_menu_my_calendar"
                             app:startIconDrawable="@drawable/profile"
                             app:startIconTint="#6B7280">
 
@@ -109,7 +112,7 @@
                                 android:id="@+id/input_age"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="textPersonName"
+                                android:inputType="text"
                                 android:textSize="16sp" />
                         </com.google.android.material.textfield.TextInputLayout>
 

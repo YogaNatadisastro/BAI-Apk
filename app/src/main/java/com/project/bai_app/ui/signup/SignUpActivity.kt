@@ -1,6 +1,5 @@
 package com.project.bai_app.ui.signup
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -22,8 +21,6 @@ class SignUpActivity : AppCompatActivity() {
         SignUpViewModelF.getInstance(this)
     }
 
-    private val helper = Helper
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -44,44 +41,44 @@ class SignUpActivity : AppCompatActivity() {
     private fun setupListeners() {
         bind.signupBtn.setOnClickListener {
             val username = bind.username.text.toString().trim()
-            val email = bind.emailReg.text.toString()
+            val email = bind.emailReg.text.toString().trim()
             val password = bind.passwordReg.text.toString()
-            val accessCode = bind.adminCode.text.toString()
+            val accessCode = bind.adminCode.text.toString().trim()
 
-            val error = helper.validateInput(
-                username, email, password, accessCode
-            )
-
+            val error = Helper.validateInput(username, email, password)
             if (error != null) {
                 Toast.makeText(this, error, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
-            viewModel.signUp(
-                username, email, password, accessCode
-            )
+            viewModel.signUp(username, email, password, accessCode)
+        }
+
+        bind.loginBtn.setOnClickListener {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
         }
     }
 
     private fun setupObservers() {
         viewModel.signUpResult.observe(this) { result ->
-            result.onSuccess {
-                Toast.makeText(this, "Berhasil Daftar Akun", Toast.LENGTH_SHORT).show()
+            result.onSuccess { response ->
+                val roleName = response.role?.roleName ?: "user"
+                Toast.makeText(
+                    this,
+                    "Berhasil daftar sebagai $roleName",
+                    Toast.LENGTH_SHORT
+                ).show()
 
-                val intent = if (it.role?.id == 2) {
-                    Intent(this, LoginActivity::class.java)
-                } else {
-                    Intent(this, LoginActivity::class.java)
-                }
-
-                startActivity(intent)
+                startActivity(Intent(this, LoginActivity::class.java))
                 finish()
-            }
-            result.onFailure {
-                Toast.makeText(this, "Gagal Daftar Akun", Toast.LENGTH_SHORT).show()
+            }.onFailure { exception ->
+                Toast.makeText(
+                    this,
+                    "Gagal Daftar Akun: ${Helper.parseApiError(exception)}",
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
-
 }
-

@@ -8,7 +8,7 @@
     android:background="#F2F2F2"
     tools:context=".ui.adminPage.home.HomeFragment">
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true">
@@ -60,6 +60,7 @@
                                 android:textColor="#6B7280"/>
 
                             <TextView
+                                android:id="@+id/total_patients_count"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="@font/poppins_family"
@@ -106,7 +107,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="@font/poppins_family"
-                                android:text="This Week"
+                                android:text="Total Sessions"
                                 android:textStyle="bold"
                                 android:textSize="14sp"
                                 android:textColor="#6B7280" />
@@ -183,7 +184,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Current Issues in Psychology"
+                    android:text="Psychologists &amp; Patient Counts"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     android:textColor="#111827"
@@ -200,6 +201,6 @@
 
         </LinearLayout>
 
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

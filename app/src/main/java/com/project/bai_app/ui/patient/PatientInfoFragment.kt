@@ -1,12 +1,12 @@
 package com.project.bai_app.ui.patient
 
-import android.content.Context
+import android.app.DatePickerDialog
 import android.os.Bundle
-import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.project.bai_app.R
 import com.project.bai_app.databinding.FragmentPatientInfoBinding
@@ -15,14 +15,17 @@ import com.project.bai_app.di.model.session.SessionRequest
 import com.project.bai_app.ui.form.AssessmentContainerFragment
 import com.project.bai_app.ui.form.AssessmentViewModel
 import com.project.bai_app.ui.form.AssessmentViewModelFactory
-import com.project.bai_app.ui.gad7.Gad7Fragment
+import com.project.bai_app.utils.Helper
+import com.project.bai_app.utils.SessionManager
+import java.util.Calendar
+import java.util.Locale
 
 class PatientInfoFragment : Fragment() {
 
     private var _bind: FragmentPatientInfoBinding? = null
     private val bind get() = _bind!!
 
-    private val sharedViewModel: AssessmentViewModel by viewModels {
+    private val sharedViewModel: AssessmentViewModel by viewModels({ requireParentFragment() }) {
         AssessmentViewModelFactory.getInstance(requireContext())
     }
 
@@ -37,22 +40,82 @@ class PatientInfoFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        setupDatePicker()
+        restoreExistingPatient()
         setupObservers()
-        processInputsAndStartSession()
     }
 
-    private fun processInputsAndStartSession() {
+    private fun setupDatePicker() {
+        bind.layoutBirthDate.setEndIconOnClickListener {
+            val cal = Calendar.getInstance()
+            DatePickerDialog(
+                requireContext(),
+                { _, year, month, dayOfMonth ->
+                    val formatted = String.format(
+                        Locale.US,
+                        "%04d-%02d-%02d",
+                        year,
+                        month + 1,
+                        dayOfMonth
+                    )
+                    bind.inputAge.setText(formatted)
+                },
+                cal.get(Calendar.YEAR) - 25,
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+            ).show()
+        }
+    }
+
+    private fun restoreExistingPatient() {
+        val patient = sharedViewModel.currentPatient ?: return
+        bind.inputFullName.setText(patient.name.orEmpty())
+        bind.inputAge.setText(patient.birthDate.orEmpty())
+        bind.inputContact.setText(patient.contact.orEmpty())
+        when (patient.gender?.lowercase(Locale.US)) {
+            "male" -> bind.radioMale.isChecked = true
+            "female" -> bind.radioFemale.isChecked = true
+        }
+    }
+
+    fun submitPatientInfo() {
         val name = bind.inputFullName.text.toString().trim()
-        val gender = bind.radioGender.toString().trim()
         val birthDate = bind.inputAge.text.toString().trim()
         val contact = bind.inputContact.text.toString().trim()
+        val gender = when (bind.radioGender.checkedRadioButtonId) {
+            R.id.radio_male -> "male"
+            R.id.radio_female -> "female"
+            else -> ""
+        }
 
-        val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
-        val currentAdminId = sharedPref.getInt("userId", 0)
+        val userId = SessionManager(requireContext()).getUserId()
 
-        if (name.isEmpty() || currentAdminId == 0) {
-            Toast.makeText(requireContext(), "Nama Pasien tidak boleh kosong / Session Admin Expired",
-                Toast.LENGTH_SHORT).show()
+        if (userId <= 0) {
+            Toast.makeText(
+                requireContext(),
+                "Session login tidak valid, silakan login ulang",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        if (name.isEmpty()) {
+            Toast.makeText(requireContext(), "Nama pasien tidak boleh kosong", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(birthDate)) {
+            Toast.makeText(
+                requireContext(),
+                "Format tanggal lahir harus YYYY-MM-DD (contoh: 1995-06-15)",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        if (gender.isEmpty()) {
+            Toast.makeText(requireContext(), "Pilih jenis kelamin pasien", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (contact.isEmpty()) {
+            Toast.makeText(requireContext(), "Nomor kontak tidak boleh kosong", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -62,22 +125,32 @@ class PatientInfoFragment : Fragment() {
             birthDate = birthDate,
             contact = contact
         )
-        val sessionRequest = SessionRequest (
-            userId = currentAdminId,
-            patient = patient
+        sharedViewModel.patientInfo(
+            SessionRequest(
+                userId = userId,
+                patient = patient
+            )
         )
-
-        sharedViewModel.patientInfo(sessionRequest)
     }
 
     private fun setupObservers() {
         sharedViewModel.patientInfo.observe(viewLifecycleOwner) { result ->
+            result ?: return@observe
             result.onSuccess { sessionResponse ->
-                Toast.makeText(requireContext(), "Sesi Berhasil Dibuat. Id: ${sessionResponse.sessionId}", Toast.LENGTH_SHORT).show()
-                (parentFragment as? AssessmentContainerFragment)?.navigateToSubFragment(Gad7Fragment())
+                Toast.makeText(
+                    requireContext(),
+                    "Sesi dimulai (Session ID: ${sessionResponse.sessionId})",
+                    Toast.LENGTH_SHORT
+                ).show()
+                sharedViewModel.consumePatientInfoEvent()
+                (parentFragment as? AssessmentContainerFragment)?.goToGad7Step()
             }.onFailure { exception ->
-                Toast.makeText(requireContext(), "Gagal membuat sesi: ${exception.localizedMessage}",
-                    Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    requireContext(),
+                    "Gagal membuat sesi: ${Helper.parseApiError(exception)}",
+                    Toast.LENGTH_LONG
+                ).show()
+                sharedViewModel.consumePatientInfoEvent()
             }
         }
     }
@@ -86,5 +159,4 @@ class PatientInfoFragment : Fragment() {
         super.onDestroyView()
         _bind = null
     }
-
 }

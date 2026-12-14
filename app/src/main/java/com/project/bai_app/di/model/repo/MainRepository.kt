@@ -1,42 +1,52 @@
 package com.project.bai_app.di.model.repo
 
-import com.project.bai_app.di.api.ApiClient
 import com.project.bai_app.di.api.ApiService
 import com.project.bai_app.di.model.gad7.GadRequest
+import com.project.bai_app.di.model.general.PsychologistPatientCount
 import com.project.bai_app.di.model.hads.HadsRequest
 import com.project.bai_app.di.model.login.LoginRequest
+import com.project.bai_app.di.model.questions.QuestionsResponseItem
+import com.project.bai_app.di.model.result.SessionResultResponse
+import com.project.bai_app.di.model.result.UserSessionResultsResponse
 import com.project.bai_app.di.model.session.SessionRequest
 import com.project.bai_app.di.model.signup.SignupRequest
 
 class MainRepository private constructor(
     private val apiService: ApiService
-){
+) {
 
     suspend fun loginUser(request: LoginRequest) =
-        ApiClient.apiService.postLogin(request)
+        apiService.postLogin(request)
 
     suspend fun registerUser(request: SignupRequest) =
-        ApiClient.apiService.postRegister(request)
+        apiService.postRegister(request)
 
     suspend fun sessionAssessment(request: SessionRequest) =
-        ApiClient.apiService.startSession(request)
+        apiService.startSession(request)
 
     suspend fun postGad7(request: GadRequest) =
-        ApiClient.apiService.postGad7(request)
+        apiService.postGad7(request)
 
     suspend fun postHads(request: HadsRequest) =
-        ApiClient.apiService.postHads(request)
+        apiService.postHads(request)
 
-    suspend fun getResultAll() =
-        ApiClient.apiService.getResultAll()
+    suspend fun getQuestions(questionTypeId: Int? = null): List<QuestionsResponseItem> =
+        apiService.getQuestions(questionTypeId)
 
-    suspend fun getQuestionAll() =
-        ApiClient.apiService.getQuestionsAll();
+    suspend fun getSessionResult(sessionId: Int): SessionResultResponse =
+        apiService.getSessionResult(sessionId)
+
+    suspend fun getUserResults(userId: Int): UserSessionResultsResponse =
+        apiService.getUserResults(userId)
+
+    suspend fun getPsychologistPatientCounts(): List<PsychologistPatientCount> =
+        apiService.getPsychologistPatientCounts()
 
     companion object {
         @Volatile
         private var instance: MainRepository? = null
-        fun getInstance(apiService: ApiService): MainRepository{
+
+        fun getInstance(apiService: ApiService): MainRepository {
             return instance ?: synchronized(this) {
                 instance ?: MainRepository(apiService).also { instance = it }
             }

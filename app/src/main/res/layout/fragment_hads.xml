@@ -13,7 +13,7 @@
         android:background="@color/white"
         tools:context=".ui.hads.HadsActivity">
 
-        <ScrollView
+        <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:fillViewport="true">
@@ -74,6 +74,7 @@
                             </LinearLayout>
 
                             <TextView
+                                android:id="@+id/session_badge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="@font/poppins_family"
@@ -189,13 +190,35 @@
                 </com.google.android.material.tabs.TabLayout>
 
                 <!-- Question RecylcerView-->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/hads_stage_card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp"
+                    app:cardBackgroundColor="#ECFDF5"
+                    app:cardCornerRadius="8dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#A7F3D0"
+                    app:strokeWidth="1dp">
+
+                    <TextView
+                        android:id="@+id/tv_hads_stage_info"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/poppins_family"
+                        android:padding="16dp"
+                        android:textColor="#065F46"
+                        android:textSize="14sp" />
+                </com.google.android.material.card.MaterialCardView>
+
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/hads_questions_recycler"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:visibility="visible"
                     android:nestedScrollingEnabled="false"/>
             </LinearLayout>
-        </ScrollView>
+        </androidx.core.widget.NestedScrollView>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 </FrameLayout>

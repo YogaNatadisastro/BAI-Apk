@@ -1,60 +1,118 @@
 package com.project.bai_app.ui.gad7
 
 import android.os.Bundle
-import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import com.project.bai_app.R
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.project.bai_app.databinding.FragmentGad7Binding
+import com.project.bai_app.ui.form.AssessmentContainerFragment
+import com.project.bai_app.ui.form.AssessmentViewModel
+import com.project.bai_app.ui.form.AssessmentViewModelFactory
+import com.project.bai_app.utils.Helper
 
-// TODO: Rename parameter arguments, choose names that match
-// the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
-private const val ARG_PARAM1 = "param1"
-private const val ARG_PARAM2 = "param2"
-
-/**
- * A simple [Fragment] subclass.
- * Use the [Gad7Fragment.newInstance] factory method to
- * create an instance of this fragment.
- */
 class Gad7Fragment : Fragment() {
-    // TODO: Rename and change types of parameters
-    private var param1: String? = null
-    private var param2: String? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        arguments?.let {
-            param1 = it.getString(ARG_PARAM1)
-            param2 = it.getString(ARG_PARAM2)
-        }
+    private var _bind: FragmentGad7Binding? = null
+    private val bind get() = _bind!!
+
+    private val sharedViewModel: AssessmentViewModel by viewModels({ requireParentFragment() }) {
+        AssessmentViewModelFactory.getInstance(requireContext())
     }
+
+    private val adapter = Gad7Adapter()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        // Inflate the layout for this fragment
-        return inflater.inflate(R.layout.fragment_gad7, container, false)
+    ): View {
+        _bind = FragmentGad7Binding.inflate(inflater, container, false)
+        return bind.root
     }
 
-    companion object {
-        /**
-         * Use this factory method to create a new instance of
-         * this fragment using the provided parameters.
-         *
-         * @param param1 Parameter 1.
-         * @param param2 Parameter 2.
-         * @return A new instance of fragment Gad7Fragment.
-         */
-        // TODO: Rename and change types and number of parameters
-        @JvmStatic
-        fun newInstance(param1: String, param2: String) =
-            Gad7Fragment().apply {
-                arguments = Bundle().apply {
-                    putString(ARG_PARAM1, param1)
-                    putString(ARG_PARAM2, param2)
-                }
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        bindHeaderInfo()
+        setupRecycler()
+        setupObservers()
+        sharedViewModel.loadGad7Questions()
+    }
+
+    private fun bindHeaderInfo() {
+        val sessionId = sharedViewModel.currentSessionId
+        bind.sessionBadge.text = if (sessionId != null) "Session #$sessionId" else "Session -"
+
+        val patient = sharedViewModel.currentPatient
+        bind.patientName.text = patient?.name ?: "Patient"
+        bind.patientDetails.text = listOfNotNull(
+            patient?.birthDate?.takeIf { it.isNotBlank() },
+            patient?.gender?.takeIf { it.isNotBlank() }
+        ).joinToString(" • ").ifEmpty { "-" }
+    }
+
+    private fun setupRecycler() {
+        bind.gad7QuestionsRecycler.layoutManager = LinearLayoutManager(requireContext())
+        bind.gad7QuestionsRecycler.adapter = adapter
+    }
+
+    private fun setupObservers() {
+        sharedViewModel.gad7Questions.observe(viewLifecycleOwner) { result ->
+            result.onSuccess { questions ->
+                adapter.submitList(questions)
+            }.onFailure { exception ->
+                Toast.makeText(
+                    requireContext(),
+                    "Gagal memuat soal GAD-7: ${Helper.parseApiError(exception)}",
+                    Toast.LENGTH_LONG
+                ).show()
             }
+        }
+
+        sharedViewModel.gad7Result.observe(viewLifecycleOwner) { result ->
+            result ?: return@observe
+            result.onSuccess { response ->
+                Toast.makeText(
+                    requireContext(),
+                    "${response.message ?: "GAD-7 berhasil disubmit"} (Assessment ID: ${response.assessmentId})",
+                    Toast.LENGTH_SHORT
+                ).show()
+                sharedViewModel.consumeGad7ResultEvent()
+                (parentFragment as? AssessmentContainerFragment)?.goToHadsStep()
+            }.onFailure { exception ->
+                Toast.makeText(
+                    requireContext(),
+                    "Gagal submit GAD-7: ${Helper.parseApiError(exception)}",
+                    Toast.LENGTH_LONG
+                ).show()
+                sharedViewModel.consumeGad7ResultEvent()
+            }
+        }
+    }
+
+    fun submitGad7() {
+        val total = adapter.itemCount
+        if (total == 0) {
+            Toast.makeText(requireContext(), "Pertanyaan GAD-7 belum termuat", Toast.LENGTH_SHORT).show()
+            sharedViewModel.loadGad7Questions()
+            return
+        }
+        if (!adapter.isAllAnswered()) {
+            Toast.makeText(
+                requireContext(),
+                "Mohon jawab semua $total pertanyaan GAD-7 (${adapter.getAnsweredCount()}/$total terjawab)",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        sharedViewModel.submitGad7(adapter.getAnswers())
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _bind = null
     }
 }
