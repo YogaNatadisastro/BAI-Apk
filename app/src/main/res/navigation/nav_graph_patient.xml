@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph_patient"
+    app:startDestination="@id/assessmentFragment">
+
+    <fragment
+        android:id="@+id/assessmentFragment"
+        android:name="com.project.bai_app.ui.form.AssessmentContainerFragment"
+        android:label="Assessment Pasien Fragment" />
+
+    <fragment
+        android:id="@+id/resultFragment"
+        android:name="com.project.bai_app.ui.result.ResultFragment"
+        android:label="Patient Result Fragment" />
+
+    <fragment
+        android:id="@+id/resultDetailFragment"
+        android:name="com.project.bai_app.ui.result.ResultDetailFragment"
+        android:label="Result Detail Fragment">
+        <argument
+            android:name="session_id"
+            app:argType="integer" />
+    </fragment>
+
+</navigation>

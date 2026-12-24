@@ -7,11 +7,12 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.project.bai_app.R
 import com.project.bai_app.databinding.FragmentHomeBinding
 import com.project.bai_app.ui.result.SessionResultAdapter
 import com.project.bai_app.utils.Helper
-import com.project.bai_app.utils.SessionManager
 
 class HomeFragment : Fragment() {
 
@@ -22,7 +23,13 @@ class HomeFragment : Fragment() {
         HomeViewModelFactory.getInstance(requireContext())
     }
 
-    private val sessionResultAdapter = SessionResultAdapter()
+    private val sessionResultAdapter = SessionResultAdapter { session ->
+        val sessionId = session.sessionId ?: return@SessionResultAdapter
+        val args = Bundle().apply {
+            putInt("session_id", sessionId)
+        }
+        findNavController().navigate(R.id.resultDetailFragment, args)
+    }
     private val psychologistCountAdapter = PsychologistCountAdapter()
 
     override fun onCreateView(
@@ -43,8 +50,7 @@ class HomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        val userId = SessionManager(requireContext()).getUserId()
-        viewModel.loadDashboard(userId)
+        viewModel.loadDashboard()
     }
 
     private fun setupRecyclerViews() {
@@ -56,13 +62,8 @@ class HomeFragment : Fragment() {
     }
 
     private fun setupObservers() {
-        val currentUserId = SessionManager(requireContext()).getUserId()
-
         viewModel.psychologistCounts.observe(viewLifecycleOwner) { result ->
             result.onSuccess { list ->
-                val ownCount = list.firstOrNull { it.userId == currentUserId }?.totalPatients
-                    ?: list.sumOf { it.totalPatients ?: 0 }
-                binding.totalPatientsCount.text = ownCount.toString()
                 psychologistCountAdapter.submitList(list)
             }.onFailure { exception ->
                 Toast.makeText(
@@ -73,15 +74,17 @@ class HomeFragment : Fragment() {
             }
         }
 
-        viewModel.userResults.observe(viewLifecycleOwner) { result ->
-            result.onSuccess { response ->
-                val sessions = response.results.orEmpty()
+        viewModel.assessmentResults.observe(viewLifecycleOwner) { result ->
+            result.onSuccess { sessions ->
+                val distinctPatients = sessions.mapNotNull { it.userId }.distinct().size
+                binding.totalPatientsCount.text =
+                    (if (distinctPatients > 0) distinctPatients else sessions.size).toString()
                 binding.thisWeekCount.text = sessions.size.toString()
                 sessionResultAdapter.submitList(sessions)
             }.onFailure { exception ->
                 Toast.makeText(
                     requireContext(),
-                    "Gagal memuat riwayat sesi: ${Helper.parseApiError(exception)}",
+                    "Gagal memuat hasil pasien: ${Helper.parseApiError(exception)}",
                     Toast.LENGTH_SHORT
                 ).show()
             }

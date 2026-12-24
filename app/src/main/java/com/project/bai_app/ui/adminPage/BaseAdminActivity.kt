@@ -12,6 +12,7 @@ import com.project.bai_app.R
 import com.project.bai_app.databinding.ActivityBaseAdminBinding
 import com.project.bai_app.di.api.ApiClient
 import com.project.bai_app.ui.login.LoginActivity
+import com.project.bai_app.ui.userPage.BaseUserActivity
 import com.project.bai_app.utils.SessionManager
 
 class BaseAdminActivity : AppCompatActivity() {
@@ -21,11 +22,33 @@ class BaseAdminActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val sessionManager = SessionManager(this)
+        val token = sessionManager.getAccessToken()
+        if (token.isNullOrBlank()) {
+            redirectTo(LoginActivity::class.java)
+            return
+        }
+        if (!sessionManager.isPsychologist()) {
+            ApiClient.authToken = token
+            redirectTo(BaseUserActivity::class.java)
+            return
+        }
+        ApiClient.authToken = token
+
         bind = ActivityBaseAdminBinding.inflate(layoutInflater)
         setContentView(bind.root)
 
         setupWindowInsets()
         setupNavigation()
+    }
+
+    private fun redirectTo(target: Class<*>) {
+        val intent = Intent(this, target).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        startActivity(intent)
+        finish()
     }
 
     private fun setupWindowInsets() {
@@ -51,6 +74,9 @@ class BaseAdminActivity : AppCompatActivity() {
                     popExit = R.anim.slide_out_right
                 }
                 launchSingleTop = true
+                popUpTo(navController.graph.startDestinationId) {
+                    inclusive = false
+                }
             }
 
             when (item.itemId) {
@@ -60,13 +86,7 @@ class BaseAdminActivity : AppCompatActivity() {
                     }
                     true
                 }
-                R.id.assessmentFragment -> {
-                    if (currentDes != R.id.assessmentFragment) {
-                        navController.navigate(R.id.assessmentFragment, null, navOptBuilder)
-                    }
-                    true
-                }
-                R.id.info -> {
+                R.id.resultFragment -> {
                     if (currentDes != R.id.resultFragment) {
                         navController.navigate(R.id.resultFragment, null, navOptBuilder)
                     }
@@ -94,11 +114,7 @@ class BaseAdminActivity : AppCompatActivity() {
             .setNegativeButton("Logout") { _, _ ->
                 sessionManager.clearSession()
                 ApiClient.authToken = null
-                val intent = Intent(this, LoginActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                }
-                startActivity(intent)
-                finish()
+                redirectTo(LoginActivity::class.java)
             }
             .show()
     }

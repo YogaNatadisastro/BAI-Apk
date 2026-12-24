@@ -53,6 +53,7 @@
                             android:textColor="#111827"/>
 
                         <TextView
+                            android:id="@+id/tv_result_subtitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/view_and_review_bai_assessment_history_for_all_patients"

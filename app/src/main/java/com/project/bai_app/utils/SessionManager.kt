@@ -37,6 +37,16 @@ class SessionManager(context: Context) {
 
     fun getAccessToken(): String? = prefs.getString(KEY_ACCESS, null)
 
+    fun isPsychologist(): Boolean {
+        val role = getRoleName().orEmpty()
+        return when {
+            role.equals("psychiatrist", ignoreCase = true) ||
+                role.equals("psychologist", ignoreCase = true) -> true
+            role.equals("patient", ignoreCase = true) -> false
+            else -> getRoleId() == 1
+        }
+    }
+
     fun clearSession() {
         prefs.edit().clear().apply()
     }

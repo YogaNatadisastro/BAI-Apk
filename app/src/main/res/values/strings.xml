@@ -17,10 +17,12 @@
     <string name="home">home</string>
     <string name="form">form</string>
     <string name="info">info</string>
+    <string name="results">Results</string>
     <string name="profile">profile</string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
     <string name="psychologist_interface">Psychologist Interface</string>
+    <string name="patient_interface">Patient Interface</string>
     <string name="bai_assessment">BAI Assessment</string>
     <string name="total_patients">Total Patients</string>
     <string name="_0">0</string>
@@ -36,7 +38,7 @@
     <string name="coution">Please read each item and select the reply which comes closest to how you have been feeling in the past week.</string>
     <string name="anxiety_7_items">Anxiety (7 items)</string>
     <string name="depression_7_item">Depression (7 item)</string>
-    <string name="info_patient">Please fill in the patient\'s basic information before procceding with the assessment.</string>
+    <string name="info_patient">Silakan lengkapi data diri Anda sebelum memulai pengisian form BAI Assessment.</string>
     <string name="full_name">Full Name</string>
     <string name="age">Age</string>
     <string name="question">1. Feeling nervous, anxious, or on edge</string>

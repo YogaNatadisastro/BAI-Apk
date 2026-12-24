@@ -77,7 +77,7 @@ class LoginActivity : AppCompatActivity() {
                 ApiClient.authToken = accessToken
 
                 Toast.makeText(this, "Login Berhasil ($username)", Toast.LENGTH_SHORT).show()
-                navigateToMain(roleId)
+                navigateToMain(roleName, roleId)
             }.onFailure { exception ->
                 val message = Helper.parseApiError(exception)
                 Toast.makeText(
@@ -90,11 +90,17 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    private fun navigateToMain(roleId: Int) {
-        val intent = when (roleId) {
-            1 -> Intent(this, BaseAdminActivity::class.java)
-            2 -> Intent(this, BaseUserActivity::class.java)
-            else -> Intent(this, BaseAdminActivity::class.java)
+    private fun navigateToMain(roleName: String, roleId: Int) {
+        val isPsychologist = when {
+            roleName.equals("psychiatrist", ignoreCase = true) ||
+                roleName.equals("psychologist", ignoreCase = true) -> true
+            roleName.equals("patient", ignoreCase = true) -> false
+            else -> roleId == 1
+        }
+        val intent = if (isPsychologist) {
+            Intent(this, BaseAdminActivity::class.java)
+        } else {
+            Intent(this, BaseUserActivity::class.java)
         }
 
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK

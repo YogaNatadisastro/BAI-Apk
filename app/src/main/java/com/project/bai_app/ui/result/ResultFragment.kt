@@ -7,7 +7,9 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.project.bai_app.R
 import com.project.bai_app.databinding.FragmentResultBinding
 import com.project.bai_app.utils.SessionManager
 
@@ -20,7 +22,13 @@ class ResultFragment : Fragment() {
         ResultViewModelFactory.getInstance(requireContext())
     }
 
-    private val adapter = SessionResultAdapter()
+    private val adapter = SessionResultAdapter { session ->
+        val sessionId = session.sessionId ?: return@SessionResultAdapter
+        val args = Bundle().apply {
+            putInt("session_id", sessionId)
+        }
+        findNavController().navigate(R.id.resultDetailFragment, args)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -33,6 +41,13 @@ class ResultFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        val isPsychologist = SessionManager(requireContext()).isPsychologist()
+        binding.tvResultSubtitle.text = if (isPsychologist) {
+            "Tinjau seluruh hasil BAI Assessment pasien dan berikan masukan terapi mandiri"
+        } else {
+            "Lihat riwayat hasil BAI Assessment Anda beserta masukan terapi mandiri dari psikolog"
+        }
+
         binding.resultRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.resultRecycler.adapter = adapter
 
@@ -41,8 +56,7 @@ class ResultFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        val userId = SessionManager(requireContext()).getUserId()
-        viewModel.loadUserResults(userId)
+        viewModel.loadAccessibleResults()
     }
 
     private fun setupObservers() {

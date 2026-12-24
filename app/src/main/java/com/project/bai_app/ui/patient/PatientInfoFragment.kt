@@ -68,7 +68,16 @@ class PatientInfoFragment : Fragment() {
     }
 
     private fun restoreExistingPatient() {
-        val patient = sharedViewModel.currentPatient ?: return
+        val patient = sharedViewModel.currentPatient
+        if (patient == null) {
+            if (bind.inputFullName.text.isNullOrBlank()) {
+                val username = SessionManager(requireContext()).getUsername().orEmpty()
+                if (username.isNotBlank()) {
+                    bind.inputFullName.setText(username)
+                }
+            }
+            return
+        }
         bind.inputFullName.setText(patient.name.orEmpty())
         bind.inputAge.setText(patient.birthDate.orEmpty())
         bind.inputContact.setText(patient.contact.orEmpty())
